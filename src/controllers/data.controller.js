@@ -11,7 +11,6 @@ exports.insertData = async (req, res) => {
       total_product,
       good_product,
       bad_product,
-      counter_distribusi,
       session_finished
     } = req.body;
 
@@ -67,14 +66,13 @@ exports.insertData = async (req, res) => {
         total_product,
         good_product,
         bad_product,
-        counter_distribusi,
         availability,
         performance,
         quality,
         oee,
         session_finished
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [
         loading_time,
         operating_time,
@@ -83,7 +81,6 @@ exports.insertData = async (req, res) => {
         total_product,
         good_product,
         bad_product,
-        counter_distribusi,
         availability,
         performance,
         quality,
@@ -92,62 +89,47 @@ exports.insertData = async (req, res) => {
       ]
     );
 
-        // =========================
-    // SAVE DATA LOGGER
-    // SETIAP 5 MENIT
-    // =========================
 
-    const now = Date.now();
+    await pool.query(
+  `INSERT INTO production_logs (
+    timestamp,
+    machine_status,
 
-    if (
-      now - lastLoggerSave >= 300000 &&
-      total_product > 0
-    ) {
+    good_product,
+    bad_product,
+    total_product,
 
-      await pool.query(
-        `
-        INSERT INTO production_logs (
-          timestamp,
-          machine_status,
+    availability,
+    performance,
+    quality,
+    oee
+  )
 
-          good_product,
-          bad_product,
-          total_product,
+  VALUES (
+    NOW(),
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8
+  )
+  `,
+  [
+    latestMonitorData.machine_status || 'RUNNING',
 
-          availability,
-          performance,
-          quality,
-          oee
-        )
+    good_product,
+    bad_product,
+    total_product,
 
-        VALUES (
-          NOW(),
-          $1,
-          $2,
-          $3,
-          $4,
-          $5,
-          $6,
-          $7,
-          $8
-        )
-        `,
-        [
-          latestMonitorData.machine_status || 'RUNNING',
-
-          good_product,
-          bad_product,
-          total_product,
-
-          availability,
-          performance,
-          quality,
-          oee
-        ]
-      );
-
-      lastLoggerSave = now;
-    }
+    availability,
+    performance,
+    quality,
+    oee
+  ]
+);
 
     res.json({
       status: "OK",
@@ -162,7 +144,6 @@ exports.insertData = async (req, res) => {
   }
 };
 
-let lastLoggerSave = Date.now();
 let latestMonitorData = {};
 
 exports.monitorData = async (req, res) => {
